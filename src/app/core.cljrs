@@ -50,6 +50,7 @@
                 :compute-error nil
                 :steps []
                 :install-request-id nil
+                :installed-request-id 0
                 :compute-request-id nil
                 :logic-request-id nil
                 :ui {:show-logic? false :show-source? false
@@ -266,8 +267,9 @@
                              (assoc-in [:calc :compute-error] nil)
                              (assoc-in [:calc :steps] (:steps result))
                              (assoc-in [:calc :status] :ready)
+                             (assoc-in [:calc :installed-request-id] request-id)
                              (assoc-in [:calc :ui :source-error] nil)
-                             (assoc-in [:calc :ui :draft-source] nil))]
+                             (assoc-in [:calc :ui :draft-source] (:source result)))]
                    (if from-generation?
                      (assoc s :generation {:status :idle :description ""
                                             :attempt 0 :request-id nil :install-request-id nil

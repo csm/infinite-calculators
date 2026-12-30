@@ -12,6 +12,7 @@
 // have been run first.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -183,8 +184,52 @@ try {
   await page.click('.generation-error-actions >> text=Dismiss');
   await page.waitForFunction(() => !document.querySelector('.generation-error'), { timeout: 5000 });
 
+  // A mortgage must replace the entire tip card and render its term and extra payment controls.
+  const examples = JSON.parse(readFileSync(join(root, 'prompts/examples.json'), 'utf8'));
+  const mortgage = examples.find(example => example.description === 'mortgage payments with extra principal payments');
+  await page.route(`http://localhost:${proxyPort}/api/generate`, route => route.fulfill({
+    contentType: 'text/event-stream',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    body: `data: ${JSON.stringify({ delta: mortgage.source })}\n\ndata: {"done":true}\n\n`,
+  }));
+
+  const card = page.locator('.calculator-card');
+  await card.getByRole('button', { name: 'Show source' }).click();
+  await card.locator('.source-editor').waitFor();
+  const oldCard = await card.elementHandle();
+  await page.locator('.generation-panel input').fill('mortgage calculator with extra principal');
+  await page.locator('.generation-panel button').click();
+  await card.getByRole('heading', { name: 'Mortgage payment' }).waitFor();
+  assertEqual(await oldCard.evaluate(element => element.isConnected), false, 'the old card was replaced');
+  assertEqual(await card.locator('.source-editor').inputValue(), mortgage.source, 'the open source editor shows the installed calculator');
+  assertEqual(
+    (await card.locator('.output-label').allTextContents()).join(', '),
+    'Monthly payment, Total interest paid, Months to payoff',
+    'all output rows belong to the mortgage',
+  );
+  const term = card.locator('select');
+  const monthly = card.locator('.output-row').filter({ hasText: 'Monthly payment' });
+  assertEqual(await term.inputValue(), '30', 'the term displays the calculator default');
+  await monthly.getByText('$1896.20', { exact: true }).waitFor();
+
+  await term.selectOption('15');
+  await monthly.getByText('$2613.32', { exact: true }).waitFor();
+  assertEqual(await term.inputValue(), '15', 'the chosen term survives recompute');
+
+  const payoff = card.locator('.output-row').filter({ hasText: 'Months to payoff' }).locator('.output-value');
+  const originalMonths = Number(await payoff.innerText());
+  await card.getByLabel('Extra monthly payment', { exact: false }).fill('200');
+  await page.waitForFunction(
+    ({ label, previous }) => [...document.querySelectorAll('.output-row')].some(row => {
+      return row.querySelector('.output-label')?.textContent === label
+        && Number(row.querySelector('.output-value')?.textContent) < previous;
+    }),
+    { label: 'Months to payoff', previous: originalMonths },
+    { timeout: 5000 },
+  );
+
   assertEqual(pageErrors.length, 0, 'no uncaught page errors');
-  console.log('PASS: generation pipeline installs on first success, shows a failure with its bad source, recovers via manual retry, dismiss clears a failure cleanly, and a token-limit cutoff only fails when the calculator is actually incomplete');
+  console.log('PASS: generation handles retry and truncation, and replaces the tip card with a working mortgage calculator');
 } finally {
   if (browser) await browser.close();
   httpServer.kill();
