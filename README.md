@@ -62,9 +62,11 @@ provider-agnostic; `GENERATION_PROVIDER` picks which `proxy/providers/*.mjs` mod
 ```sh
 export GENERATION_PROVIDER=together
 export TOGETHER_API_KEY=...
-export GENERATION_MODEL=meta-llama/Llama-3.3-70B-Instruct-Turbo   # optional, this is the default
 npm run proxy:dev
 ```
+
+The Together AI default is `zai-org/GLM-5.3`. Set `GENERATION_MODEL` to override it
+with another model from the [Together AI serverless catalog](https://docs.together.ai/docs/serverless/models).
 
 Adding another provider means writing a module with the same
 `streamCompletion({apiKey, model, system, messages}) -> AsyncGenerator<string>` shape and

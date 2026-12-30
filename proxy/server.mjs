@@ -28,13 +28,7 @@ const RATE_LIMIT_MAX = 20;
 // just changing GENERATION_PROVIDER + that provider's key, no code change.
 const PROVIDERS = {
   anthropic: { module: './providers/anthropic.mjs', apiKey: process.env.ANTHROPIC_API_KEY, defaultModel: 'claude-sonnet-5' },
-  // Real-world finding: general instruction-tuned models were imprecise
-  // about which closing bracket *type* (not count) ends a long run of
-  // nested closers at the end of a calculator form -- a code-specialized
-  // model is a better fit for this exact-bracket-matching-heavy task.
-  // Qwen/Qwen2.5-Coder-32B-Instruct (tried first) turned out not to be on
-  // Together's serverless tier; Kimi K2.7 Code is.
-  together: { module: './providers/together.mjs', apiKey: process.env.TOGETHER_API_KEY, defaultModel: 'moonshotai/Kimi-K2.7-Code' },
+  together: { module: './providers/together.mjs', apiKey: process.env.TOGETHER_API_KEY, defaultModel: 'zai-org/GLM-5.3' },
   fake: { module: './providers/fake.mjs', apiKey: null, defaultModel: null },
 };
 const providerName = process.env.GENERATION_PROVIDER || 'anthropic';
