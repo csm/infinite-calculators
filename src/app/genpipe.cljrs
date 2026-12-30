@@ -21,15 +21,20 @@
   falls back to the whole (trimmed) response if no fence is present, in
   case a model replies with bare code."
   [text]
-  (let [start (clojure.string/index-of text "```")]
-    (if-not start
+  ;; Split at the delimiters because index-of returns byte offsets and
+  ;; subs counts characters. Generated units can contain Unicode.
+  (let [[_ block after-close] (clojure.string/split text "```" 3)]
+    (if (nil? block)
       (clojure.string/trim text)
-      (let [after-open (subs text (+ start 3))
-            after-open (if (clojure.string/starts-with? after-open "clojure")
-                         (subs after-open (count "clojure"))
-                         after-open)
-            end (clojure.string/index-of after-open "```")]
-        (clojure.string/trim (if end (subs after-open 0 end) after-open))))))
+      (let [source (clojure.string/trim
+                    (if (clojure.string/starts-with? block "clojure")
+                      (subs block (count "clojure"))
+                      block))]
+        (if (nil? after-close)
+          ;; A cutoff can leave one or two backticks on the last line.
+          ;; The caller still validates the entire extracted calculator.
+          (clojure.string/trim (clojure.string/replace source #"\n[ \t]*`{1,2}$" ""))
+          source)))))
 
 (defn friendly-error
   "Joins a §6-stage error list (as produced by app.contract's symbol-scan/

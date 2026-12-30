@@ -8,6 +8,7 @@
 export async function* streamCompletion({ apiKey, model, system, messages }) {
   if (!apiKey) throw new Error('TOGETHER_API_KEY is not configured on the proxy');
 
+  const isGlm53 = model === 'zai-org/GLM-5.3';
   const resp = await fetch('https://api.together.xyz/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -17,17 +18,9 @@ export async function* streamCompletion({ apiKey, model, system, messages }) {
     body: JSON.stringify({
       model,
       messages: [{ role: 'system', content: system }, ...messages],
-      // Real-world finding: 2000 was too tight for at least one model on a
-      // mortgage-calculator prompt -- the response got cut off mid-form
-      // (silently, since a truncated response looks the same as a complete
-      // one until something tries to parse it), which surfaced downstream
-      // as a confusing "could not parse source" error instead of a clear
-      // truncation one. Raised to 4000, then to 8000 after truncation
-      // errors kept recurring across multiple models (some apparently
-      // spend a lot of budget on reasoning/commentary before the code);
-      // also now detected explicitly below via finish_reason rather than
-      // left to fail parsing later.
-      max_tokens: 8000,
+      // GLM-5.3 shares its completion budget between reasoning and code.
+      max_tokens: isGlm53 ? 16000 : 8000,
+      ...(isGlm53 ? { reasoning_effort: 'medium' } : {}),
       stream: true,
     }),
   });

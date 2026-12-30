@@ -291,8 +291,8 @@
     ;; producing this text -- e.g. the provider's max_tokens truncation
     ;; signal, which only arrives once everything before the cutoff has
     ;; streamed. If the text still scans as one complete calculator form,
-    ;; the cutoff only cost trailing prose and the install proceeds as if
-    ;; nothing happened; if the scan fails, the stream error is the real
+    ;; the install can proceed even if the closing fence was cut short.
+    ;; If the scan fails, the stream error is the real
     ;; story ("cut off by the token limit" beats "not valid Clojure" both
     ;; for the user and for the repair prompt's truncation hint, see
     ;; proxy/prompts.mjs), so it leads the combined message.

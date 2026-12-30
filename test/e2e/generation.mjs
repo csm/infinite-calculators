@@ -83,8 +83,7 @@ try {
     { timeout: 15000 },
   );
 
-  // Straightforward success: the fake provider returns a valid calculator
-  // on the first attempt, so it should install with no repair round trip.
+  // A valid fenced calculator with Unicode must install on the first attempt.
   await page.fill('.generation-panel input', 'a calculator that splits a bill with a tip');
   await page.dispatchEvent('.generation-panel input', 'input');
   await page.click('.generation-panel button');
@@ -148,27 +147,25 @@ try {
     'the last-good calculator keeps running after dismissing a failed generation',
   );
 
-  // Truncated stream, complete calculator: TRUNCATE_AFTER_CODE streams a
-  // complete fenced calculator, then some trailing prose, then the provider
-  // reports the max_tokens cutoff (matching how the real providers only
-  // learn about truncation at the end of the stream). The finished code
-  // block must be salvaged and installed as if nothing happened -- this
-  // exact case used to be rejected outright with a token-budget error
-  // despite a complete calculator sitting in the streamed text.
-  await page.fill('.generation-panel input', 'TRUNCATE_AFTER_CODE a tip calculator');
-  await page.dispatchEvent('.generation-panel input', 'input');
-  await page.click('.generation-panel button');
-  await page.waitForFunction(
-    () => document.querySelector('.generation-panel input')?.value === ''
-      && !document.querySelector('.generation-error'),
-    { timeout: 20000 },
-  );
-  assertEqual(
-    await page.textContent('.calculator-card h1'),
-    'Fake tip calculator',
-    'a calculator completed before the token cutoff still installs',
-  );
-  assertIncludes(await page.textContent('.outputs'), '$9.00', 'the salvaged calculator computes on its defaults');
+  // The calculator must still install when the stream cuts off in either
+  // the closing fence or the prose that follows it.
+  for (const marker of ['TRUNCATE_AFTER_CODE', 'TRUNCATE_CLOSING_FENCE']) {
+    await page.fill('.generation-panel input', `${marker} a tip calculator`);
+    await page.dispatchEvent('.generation-panel input', 'input');
+    await page.click('.generation-panel button');
+    await page.waitForFunction(
+      () => document.querySelector('.generation-panel input')?.value === ''
+        && !document.querySelector('.generation-error'),
+      null,
+      { timeout: 20000 },
+    );
+    assertEqual(
+      await page.textContent('.calculator-card h1'),
+      'Fake tip calculator',
+      `the calculator still installs after ${marker}`,
+    );
+    assertIncludes(await page.textContent('.outputs'), '$9.00', 'the salvaged calculator computes on its defaults');
+  }
 
   // Truncated stream, incomplete calculator: TRUNCATE_MID_CODE cuts off
   // inside the form, so there is nothing to salvage -- but the error shown
