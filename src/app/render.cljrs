@@ -11,19 +11,20 @@
 ;; with any other Repl entry.
 
 (defn field-input
-  "Real-world finding: :select was declared in the §4 contract from
-  milestone 1 but this always rendered a plain text <input> regardless of
-  :type -- never actually implemented, and never noticed because nothing
-  had generated a :select-typed calculator until now. The :data-action
-  matches the dispatch!/:set-input handler in app.core, which looks the
-  chosen option back up by its stringified :value to recover its original
-  (possibly numeric) value -- HTML <select> values are always strings."
+  "Renders an input field. Select options store their HTML value as text;
+  app.core resolves it back to the declared value for the calculator."
   [{:keys [id label value unit type options]}]
   [:label {:class "field"}
    [:span {:class "field-label"} label]
    (if (= type :select)
-     [:select {:value (str value) :data-action (pr-str [:set-input id])}
-      (map (fn [{:keys [value label]}] [:option {:value (str value)} label]) options)]
+     [:select {:data-action (pr-str [:set-input id])}
+      ;; Replicant applies the select's attributes before adding its options.
+      ;; Put selection on the options and set their HTML value via the
+      ;; attribute path, which supports option elements in cljrs.dom.
+      (map (fn [{option-value :value option-label :label}]
+             [:option {:default-value (str option-value)
+                       :selected (= (str option-value) (str value))} option-label])
+           options)]
      [:input {:type (if (#{:number :integer} type) "number" "text")
               :value value
               :data-action (pr-str [:set-input id])}])
@@ -106,11 +107,12 @@
   "Pure function from app-state to hiccup. No DOM access here -- rendering
   and event dispatch both happen outside this namespace (app.core)."
   [{:keys [calc generation]}]
-  (let [{:keys [spec inputs input-text outputs compute-error steps status ui]} calc
+  (let [{:keys [spec inputs input-text outputs compute-error steps status installed-request-id ui]} calc
         {:keys [show-logic? show-source? draft-source source-error]} ui]
     [:div {:class "page"}
      (generation-panel generation)
-     [:div {:class "calculator-card"}
+     ;; Each successful install builds a complete card before it replaces the old one.
+     [:div {:class "calculator-card" :replicant/key installed-request-id}
       [:h1 (or (:title spec) "Calculator")]
       (when (:description spec) [:p {:class "calculator-description"} (:description spec)])
       (when (= status :installing) [:p {:class "status-banner"} "Installing…"])
