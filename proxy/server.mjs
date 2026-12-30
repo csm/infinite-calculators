@@ -29,6 +29,7 @@ const RATE_LIMIT_MAX = 20;
 const PROVIDERS = {
   anthropic: { module: './providers/anthropic.mjs', apiKey: process.env.ANTHROPIC_API_KEY, defaultModel: 'claude-sonnet-5' },
   together: { module: './providers/together.mjs', apiKey: process.env.TOGETHER_API_KEY, defaultModel: 'zai-org/GLM-5.3' },
+  ollama: { module: './providers/ollama.mjs', apiKey: null, defaultModel: 'muse-glimmer-1.5:latest' },
   fake: { module: './providers/fake.mjs', apiKey: null, defaultModel: null },
 };
 const providerName = process.env.GENERATION_PROVIDER || 'anthropic';
@@ -124,4 +125,5 @@ const server = createServer(async (req, res) => {
   res.end();
 });
 
-server.listen(PORT, () => console.log(`generation proxy listening on :${PORT} (provider: ${providerName}, model: ${model})`));
+const host = providerName === 'ollama' ? '127.0.0.1' : undefined;
+server.listen(PORT, host, () => console.log(`generation proxy listening on :${PORT} (provider: ${providerName}, model: ${model})`));

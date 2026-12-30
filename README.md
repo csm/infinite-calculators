@@ -33,6 +33,24 @@ npm run dev     # serves the repo root; open /src/host/index.html
 some sandboxed environments can't reach the binaryen release download it needs; drop
 that line for a real production build, or run `wasm-opt` as a separate step.
 
+### Local generation with Ollama
+
+Start Ollama and make sure `ollama list` shows `muse-glimmer-1.5:latest`. Start the
+generation proxy in one terminal and the frontend in another.
+
+```sh
+GENERATION_PROVIDER=ollama npm run proxy:dev
+```
+
+```sh
+npm run dev
+```
+
+Open `http://localhost:8080/src/host/index.html`. The page sends generation requests to
+the proxy on `127.0.0.1:8787`, which calls Ollama on `127.0.0.1:11434`. Edit the files in
+`prompts/` and restart the proxy to try the updated prompt. Set `GENERATION_MODEL` to
+use a different installed Ollama model.
+
 ### Hosted generation proxy
 
 Generation needs `proxy/server.mjs` running somewhere the browser app can reach (see
@@ -57,7 +75,8 @@ npm run proxy:dev   # listens on :8787 by default (PORT env var)
 server-side — the client never sends or overrides them (doc/plan.md §13). The proxy is
 provider-agnostic; `GENERATION_PROVIDER` picks which `proxy/providers/*.mjs` module runs
 (`anthropic` is the default, `together` uses Together AI's OpenAI-compatible API,
-`fake` is the scripted one `test/e2e/generation.mjs` uses):
+`ollama` uses the local Ollama server, and `fake` is the scripted provider used by
+`test/e2e/generation.mjs`).
 
 ```sh
 export GENERATION_PROVIDER=together
@@ -67,6 +86,9 @@ npm run proxy:dev
 
 The Together AI default is `zai-org/GLM-5.3`. Set `GENERATION_MODEL` to override it
 with another model from the [Together AI serverless catalog](https://docs.together.ai/docs/serverless/models).
+To try the hosted Muse Glimmer 30B, use `GENERATION_MODEL=meta-models/Muse-Glimmer-30B`.
+Together's hosted checkpoint differs from the Muse Glimmer 1.5 checkpoint used by the
+local Ollama setup.
 
 Adding another provider means writing a module with the same
 `streamCompletion({apiKey, model, system, messages}) -> AsyncGenerator<string>` shape and
