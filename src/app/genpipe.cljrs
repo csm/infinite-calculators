@@ -29,7 +29,14 @@
                          (subs after-open (count "clojure"))
                          after-open)
             end (clojure.string/index-of after-open "```")]
-        (clojure.string/trim (if end (subs after-open 0 end) after-open))))))
+        (if end
+          (clojure.string/trim (subs after-open 0 end))
+          ;; A cutoff can leave one or two backticks on the last line.
+          ;; The caller still validates the entire extracted calculator.
+          (-> after-open
+              clojure.string/trim
+              (clojure.string/replace #"\n[ \t]*`{1,2}$" "")
+              clojure.string/trim))))))
 
 (defn friendly-error
   "Joins a §6-stage error list (as produced by app.contract's symbol-scan/
