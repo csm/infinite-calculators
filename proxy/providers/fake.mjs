@@ -19,7 +19,7 @@ const MAX_TOKENS_ERROR = 'response was cut off by the token limit before it fini
 
 const GOOD_SOURCE = `(calculator
  {:title "Fake tip calculator"
-  :description "Split a bill with a tip."
+  :description "Split a bill with a tip — in dollars."
   :inputs [{:id :bill :label "Bill amount" :type :number :default 50.0 :unit "$"}
            {:id :tip-pct :label "Tip %" :type :number :default 18.0 :unit "%"}]
   :outputs [{:id :tip :label "Tip" :format [:currency "USD"]}

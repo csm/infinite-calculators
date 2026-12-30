@@ -83,8 +83,7 @@ try {
     { timeout: 15000 },
   );
 
-  // Straightforward success: the fake provider returns a valid calculator
-  // on the first attempt, so it should install with no repair round trip.
+  // A valid fenced calculator with Unicode must install on the first attempt.
   await page.fill('.generation-panel input', 'a calculator that splits a bill with a tip');
   await page.dispatchEvent('.generation-panel input', 'input');
   await page.click('.generation-panel button');
